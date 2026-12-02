@@ -1,6 +1,4 @@
 #!/bin/bash
-
-# Accept either a release version (legacy syntax) or a direct ZIP URL.
 ZIP_URL=""
 PANEL_VERSION=""
 while [[ $# -gt 0 ]]; do
