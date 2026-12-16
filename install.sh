@@ -53,6 +53,59 @@ po=$(cat /etc/ssh/sshd_config | grep "^Port")
 port=$(echo "$po" | sed "s/Port //g")
 adminuser=$(mysql -N -e "use ShaHaN; select adminuser from setting where id='1';")
 adminpass=$(mysql -N -e "use ShaHaN; select adminpassword from setting where id='1';")
+panel_folder=$(mysql -N -e "SELECT panel_folder FROM ShaHaN.setting WHERE id=1" 2>/dev/null | head -n 1)
+if [[ ! "$panel_folder" =~ ^[A-Za-z0-9][A-Za-z0-9_-]{1,39}$ ]] ||
+   [[ ! -d "/var/www/html/$panel_folder" ]] || [[ -L "/var/www/html/$panel_folder" ]]; then
+    panel_folder=p
+fi
+
+deploy_panel_archive() {
+    local archive=$1 stage item target old_config old_root old_panel_rules stale
+    stage=$(mktemp -d /var/www/shahan-update.XXXXXX) || return 1
+    if ! unzip -oq "$archive" -d "$stage" || [[ ! -d "$stage/p" ]]; then
+        echo "Panel release is missing its p directory or could not be extracted." >&2
+        return 1
+    fi
+    target="/var/www/html/$panel_folder"
+    old_config=$(mktemp /var/www/shahan-config.XXXXXX) || return 1
+    old_root=$(mktemp /var/www/shahan-root-rules.XXXXXX) || return 1
+    if [[ -f "$target/config.php" ]]; then cp -a "$target/config.php" "$old_config" || return 1; fi
+    if [[ "$panel_folder" != p && -f /var/www/html/.htaccess ]]; then
+        cp -a /var/www/html/.htaccess "$old_root" || return 1
+    fi
+    for item in "$stage"/* "$stage"/.[!.]* "$stage"/..?*; do
+        [[ -e "$item" ]] || continue
+        [[ "${item##*/}" == p ]] && continue
+        [[ "$panel_folder" != p && "${item##*/}" == .htaccess ]] && continue
+        cp -a "$item" /var/www/html/ || return 1
+    done
+    mkdir -p "$target" || return 1
+    cp -a "$stage/p/." "$target/" || return 1
+    if [[ -s "$old_config" ]]; then cp -a "$old_config" "$target/config.php" || return 1; fi
+    if [[ "$panel_folder" != p ]]; then
+        [[ -s "$old_root" ]] && cp -a "$old_root" /var/www/html/.htaccess
+        PANEL_FOLDER_NAME="$panel_folder" php -r '
+            $name = getenv("PANEL_FOLDER_NAME");
+            require "/var/www/html/" . $name . "/panel-folder.php";
+            $path = "/var/www/html/" . $name . "/.htaccess";
+            $rules = panelFolderSiteRules(file_get_contents($path), $name);
+            if (!is_string($rules) || file_put_contents($path, $rules) !== strlen($rules)) exit(1);
+            $root = "/var/www/html/.htaccess";
+            $rootRules = panelFolderRootRules(file_get_contents($root), "p", $name);
+            if (!is_string($rootRules) || file_put_contents($root, $rootRules) !== strlen($rootRules)) exit(1);
+        ' || return 1
+        if [[ -L /var/www/html/p ]]; then
+            [[ "$(readlink /var/www/html/p)" == "$panel_folder" ]] || return 1
+        elif [[ -e /var/www/html/p ]]; then
+            stale="/var/backups/shahan-panel-p-$(date +%Y%m%d%H%M%S)"
+            mkdir -p /var/backups
+            mv /var/www/html/p "$stale" || return 1
+        fi
+        [[ -L /var/www/html/p ]] || ln -s "$panel_folder" /var/www/html/p || return 1
+    fi
+    rm -rf "$stage"
+    rm -f "$old_config" "$old_root"
+}
 sudo wget -q -4 -O /usr/local/bin/shahan https://raw.githubusercontent.com/HamedAp/Ssh-User-management/main/screenshot/shahan &
 wait
 sudo chmod a+rx /usr/local/bin/shahan
@@ -150,16 +203,14 @@ update_install_info "${green}PHP8.1 Installed $plain"
 if [ $# == 0 ]; then
 link=$(sudo curl -Ls "https://api.github.com/repos/HamedAp/Ssh-User-management/releases/latest" | grep '"browser_download_url":' | sed -E 's/.*"([^"]+)".*/\1/')
 sudo wget -O /var/www/html/update.zip $link
-sudo unzip -o /var/www/html/update.zip -d /var/www/html/ &
-wait
+deploy_panel_archive /var/www/html/update.zip || exit 1
     else
 last_version=$1
 lastzip=$(echo $last_version | sed -e 's/\.//g')
 link="https://github.com/HamedAp/Ssh-User-management/releases/download/$last_version/$lastzip.zip"
 sudo wget -O /var/www/html/update.zip $link
 update_install_info "${green}Panel Source Downloaded $plain"
-sudo unzip -o /var/www/html/update.zip -d /var/www/html/ &
-wait
+deploy_panel_archive /var/www/html/update.zip || exit 1
     fi
 update_install_info "${green}Unzip Finished $plain"
 echo 'www-data ALL=(ALL:ALL) NOPASSWD:/bin/systemctl restart s-box.service' | sudo EDITOR='tee -a' visudo &
@@ -473,9 +524,8 @@ echo -e "\n${Green_font_prefix}SSH-Calls Is Installed${Font_color_suffix}"
 else
 echo -e "\n${Red_font_prefix}SSH-Calls Is NOT Installed${Font_color_suffix}"
 fi
-printf "\n\n\nPanel Link : http://${ipv4}/p"
+printf "\n\n\nPanel Link : http://${ipv4}/${panel_folder}"
 printf "\nUserName : \e[31m${adminusername}\e[0m "
 printf "\nPassword : \e[31m${adminpassword}\e[0m "
 printf "\nPort : \e[31m${port}\e[0m \n"
 printf "\nNOW You Can Use ${Green_font_prefix}shahan${Font_color_suffix} and ${Green_font_prefix}shahancheck${Font_color_suffix} and ${Green_font_prefix}listen${Font_color_suffix} Command To See Menu Of Shahan Panel \n"
-
