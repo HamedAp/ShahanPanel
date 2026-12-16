@@ -1,4 +1,26 @@
 #!/bin/bash
+release_url=""
+release_version=""
+case $# in
+    0) ;;
+    1)
+        if [[ "$1" == --help || "$1" == -h ]]; then
+            echo "Usage: bash install.sh [VERSION | --url HTTP_URL]"
+            exit 0
+        fi
+        [[ "$1" != -* ]] || { echo "Usage: bash install.sh [VERSION | --url HTTP_URL]" >&2; exit 2; }
+        release_version=$1
+        ;;
+    2)
+        [[ "$1" == --url && "$2" =~ ^https?://[^[:space:]]+$ ]] || {
+            echo "Usage: bash install.sh [VERSION | --url HTTP_URL]" >&2
+            exit 2
+        }
+        release_url=$2
+        ;;
+    *) echo "Usage: bash install.sh [VERSION | --url HTTP_URL]" >&2; exit 2 ;;
+esac
+
 update_install_info() {
     local newtext="$1"
     touch "/tmp/last_text.txt"
@@ -200,18 +222,20 @@ apt install php8.1 php8.1-mysql php8.1-xml php8.1-curl php8.1-zip cron -y
 fi
 sudo apt install  php8.1-mbstring -y
 update_install_info "${green}PHP8.1 Installed $plain"
-if [ $# == 0 ]; then
-link=$(sudo curl -Ls "https://api.github.com/repos/HamedAp/Ssh-User-management/releases/latest" | grep '"browser_download_url":' | sed -E 's/.*"([^"]+)".*/\1/')
-sudo wget -O /var/www/html/update.zip $link
-deploy_panel_archive /var/www/html/update.zip || exit 1
-    else
-last_version=$1
-lastzip=$(echo $last_version | sed -e 's/\.//g')
-link="https://github.com/HamedAp/Ssh-User-management/releases/download/$last_version/$lastzip.zip"
-sudo wget -O /var/www/html/update.zip $link
+if [[ -n "$release_url" ]]; then
+    link=$release_url
+elif [[ -n "$release_version" ]]; then
+    lastzip=${release_version//./}
+    link="https://github.com/HamedAp/Ssh-User-management/releases/download/$release_version/$lastzip.zip"
+else
+    link=$(sudo curl -fsSL "https://api.github.com/repos/HamedAp/Ssh-User-management/releases/latest" | grep '"browser_download_url":' | sed -E 's/.*"([^"]+)".*/\1/' | head -n 1)
+fi
+if [[ -z "$link" ]] || ! sudo wget -O /var/www/html/update.zip -- "$link"; then
+    echo "Could not download the panel ZIP: $link" >&2
+    exit 1
+fi
 update_install_info "${green}Panel Source Downloaded $plain"
 deploy_panel_archive /var/www/html/update.zip || exit 1
-    fi
 update_install_info "${green}Unzip Finished $plain"
 echo 'www-data ALL=(ALL:ALL) NOPASSWD:/bin/systemctl restart s-box.service' | sudo EDITOR='tee -a' visudo &
 wait
