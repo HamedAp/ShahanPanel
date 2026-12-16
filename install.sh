@@ -254,6 +254,7 @@ echo "application/json      json" >> /etc/mime.types
 update_install_info "${green}Permission Granted To Apache $plain"
 sed -i 's/^memory_limit = .*/memory_limit = 512M/' /etc/php/8.1/apache2/php.ini
 grep '^memory_limit' /etc/php/8.1/apache2/php.ini
+sudo a2enmod rewrite
 sudo service apache2 restart
 touch /var/www/html/p/banner.txt
 chown -R www-data:www-data /var/www/html/* &
@@ -334,6 +335,7 @@ wait
 mysql -e "use ShaHaN;update users set userport='' where userport like '41%';" &
 wait
 php /var/www/html/p/restoretarikh.php
+php /var/www/html/p/system/restoretarikh.php
 rm -fr /var/www/html/update.zip
 update_install_info "${green}Database Created $plain"
 nowdate=$(date +"%Y-%m-%d-%H-%M-%S")
