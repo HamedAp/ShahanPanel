@@ -414,19 +414,13 @@ mysql -e "use ShaHaN;update users set userport='' where userport like '41%';" &
 wait
 php /var/www/html/p/restoretarikh.php
 php /var/www/html/p/system/restoretarikh.php
-# Install privileged helpers before the panel can receive settings requests.
-# log.sh keeps these wrappers current on later panel updates.
-if ! php /var/www/html/p/system/install-ssh-port-fix.php /var/www/html; then
-    echo "SSH port helper installation failed." >&2
-    exit 1
-fi
+# The minute log.sh cron job installs and updates the SSH port helper.
 if ! php /var/www/html/p/system/install-backup-bundle.php /var/www/html; then
     echo "Backup helper installation failed." >&2
     exit 1
 fi
-if [[ "$(head -n 1 /usr/local/sbin/shahan-change-ssh-port 2>/dev/null)" != '#!/bin/sh' ||
-      "$(head -n 1 /usr/local/sbin/shahan-backup-bundle 2>/dev/null)" != '#!/bin/sh' ]]; then
-    echo "The release ZIP contains outdated helper installers. Rebuild the ZIP with the wrapper fix." >&2
+if [[ "$(head -n 1 /usr/local/sbin/shahan-backup-bundle 2>/dev/null)" != '#!/bin/sh' ]]; then
+    echo "The release ZIP contains an outdated backup helper installer. Rebuild the ZIP with the wrapper fix." >&2
     exit 1
 fi
 rm -fr /var/www/html/update.zip
