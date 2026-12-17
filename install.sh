@@ -424,6 +424,11 @@ if ! php /var/www/html/p/system/install-backup-bundle.php /var/www/html; then
     echo "Backup helper installation failed." >&2
     exit 1
 fi
+if [[ "$(head -n 1 /usr/local/sbin/shahan-change-ssh-port 2>/dev/null)" != '#!/bin/sh' ||
+      "$(head -n 1 /usr/local/sbin/shahan-backup-bundle 2>/dev/null)" != '#!/bin/sh' ]]; then
+    echo "The release ZIP contains outdated helper installers. Rebuild the ZIP with the wrapper fix." >&2
+    exit 1
+fi
 rm -fr /var/www/html/update.zip
 update_install_info "${green}Database Created $plain"
 nowdate=$(date +"%Y-%m-%d-%H-%M-%S")
