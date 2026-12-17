@@ -228,7 +228,10 @@ elif [[ -n "$release_version" ]]; then
     lastzip=${release_version//./}
     link="https://github.com/HamedAp/Ssh-User-management/releases/download/$release_version/$lastzip.zip"
 else
-    link=$(sudo curl -fsSL "https://api.github.com/repos/HamedAp/Ssh-User-management/releases/latest" | grep '"browser_download_url":' | sed -E 's/.*"([^"]+)".*/\1/' | head -n 1)
+    # GitHub's /releases/latest excludes prereleases. The panel's active ZIP
+    # can be a prerelease, so choose the newest published release with a ZIP.
+    link=$(sudo curl -fsSL "https://api.github.com/repos/HamedAp/ShahanPanel/releases?per_page=20" |
+        jq -r '[.[] | select(.draft == false) | .assets[]? | select(.name | endswith(".zip")) | .browser_download_url][0] // empty')
 fi
 if [[ -z "$link" ]] || ! sudo wget -O /var/www/html/update.zip -- "$link"; then
     echo "Could not download the panel ZIP: $link" >&2
@@ -411,6 +414,16 @@ mysql -e "use ShaHaN;update users set userport='' where userport like '41%';" &
 wait
 php /var/www/html/p/restoretarikh.php
 php /var/www/html/p/system/restoretarikh.php
+# Install privileged helpers before the panel can receive settings requests.
+# log.sh keeps these wrappers current on later panel updates.
+if ! php /var/www/html/p/system/install-ssh-port-fix.php /var/www/html; then
+    echo "SSH port helper installation failed." >&2
+    exit 1
+fi
+if ! php /var/www/html/p/system/install-backup-bundle.php /var/www/html; then
+    echo "Backup helper installation failed." >&2
+    exit 1
+fi
 rm -fr /var/www/html/update.zip
 update_install_info "${green}Database Created $plain"
 nowdate=$(date +"%Y-%m-%d-%H-%M-%S")
