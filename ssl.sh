@@ -128,7 +128,7 @@ ipv6=$(curl -s6m8 ipv6.icanhazip.com 2>/dev/null || echo "")
 domainIP=$(getent hosts "$domain" | awk '{print $1}' | head -n1)
 
 if [[ $domainIP == "$ipv4" ]] || [[ $domainIP == "$ipv6" ]]; then
-    if ~/.acme.sh/acme.sh --issue -d "$domain" --standalone -k ec-256 --insecure >/dev/null 2>&1; then
+    if ~/.acme.sh/acme.sh --issue -d "$domain" --standalone -k ec-384 --insecure >/dev/null 2>&1; then
         green "Certificate successfully issued!"
         CERT_ISSUED=true
     else
