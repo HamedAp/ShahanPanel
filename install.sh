@@ -46,6 +46,7 @@ plain='\033[0m'
 ###############################################
 echo "#shahanDNS
 nameserver 8.8.8.8" > /etc/resolv.conf
+rm -fr "/tmp/last_text.txt"
 update_install_info "Load Startup Items"
 update_install_info "ShaHaN Panel Installation :) By HamedAp"
 update_install_info "Please Wait . . ."
@@ -204,7 +205,7 @@ apt install shc gcc -y
 echo iptables-persistent iptables-persistent/autosave_v4 boolean true | sudo debconf-set-selections
 echo iptables-persistent iptables-persistent/autosave_v6 boolean true | sudo debconf-set-selections
 sudo add-apt-repository ppa:ondrej/php -y
-apt install apache2 zip unzip net-tools curl mariadb-server iptables-persistent vnstat -y
+apt install apache2 zip unzip net-tools curl mariadb-server iptables-persistent vnstat nftables -y
 apt install jq cpulimit -y
 update_install_info "${green}Apache And Database Installed $plain"
 apt  install php8.1-sqlite3 -y
@@ -411,6 +412,7 @@ mysql -e "use ShaHaN;update users set userport='' where userport like '41%';" &
 wait
 php /var/www/html/p/restoretarikh.php
 php /var/www/html/p/system/restoretarikh.php
+php /var/www/html/p/system/install-traffic-accounting.php
 rm -fr /var/www/html/update.zip
 update_install_info "${green}Database Created $plain"
 nowdate=$(date +"%Y-%m-%d-%H-%M-%S")
