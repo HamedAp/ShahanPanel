@@ -353,13 +353,7 @@ sed -i 's@zend_extension = /usr/local/ioncube/ioncube_loader_lin_8.1.so@@' /etc/
 bash <(curl -Ls https://raw.githubusercontent.com/HamedAp/ioncube-loader/main/install.sh --ipv4)
 fi
 update_install_info "${green}Php Ioncube Installed $plain"
-Nethogs=$(nethogs -V)
-if [[ $Nethogs == *"version 0.8.8"* ]]; then
-  echo "Nethogs Is Installed :)"
-else
-bash <(curl -Ls https://raw.githubusercontent.com/HamedAp/Nethogs-Json/main/install.sh --ipv4)
-fi
-update_install_info "${green}Nethogs Installed $plain"
+
 file=/etc/systemd/system/videocall.service
 if [ -e "$file" ]; then
     echo "SSH-CALLS exists"
