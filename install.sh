@@ -238,92 +238,50 @@ fi
 update_install_info "${green}Panel Source Downloaded $plain"
 deploy_panel_archive /var/www/html/update.zip || exit 1
 update_install_info "${green}Unzip Finished $plain"
-echo 'www-data ALL=(ALL:ALL) NOPASSWD:/bin/systemctl restart s-box.service' | sudo EDITOR='tee -a' visudo &
+
+echo 'www-data ALL=(ALL:ALL) NOPASSWD:/bin/systemctl restart s-box.service
+www-data ALL=(ALL:ALL) NOPASSWD:/usr/bin/php-cgi
+www-data ALL=(ALL:ALL) NOPASSWD:/etc/init.d/shadowsocks
+www-data ALL=(ALL:ALL) NOPASSWD:/usr/sbin/sshd
+www-data ALL=(ALL:ALL) NOPASSWD:/usr/sbin/adduser
+www-data ALL=(ALL:ALL) NOPASSWD:/usr/sbin/useradd
+www-data ALL=(ALL:ALL) NOPASSWD:/usr/sbin/userdel
+www-data ALL=(ALL:ALL) NOPASSWD:/usr/bin/sed
+www-data ALL=(ALL:ALL) NOPASSWD:/usr/bin/cat
+www-data ALL=(ALL:ALL) NOPASSWD:/usr/bin/passwd
+www-data ALL=(ALL:ALL) NOPASSWD:/usr/bin/curl
+www-data ALL=(ALL:ALL) NOPASSWD:/usr/bin/kill
+www-data ALL=(ALL:ALL) NOPASSWD:/usr/bin/killall
+www-data ALL=(ALL:ALL) NOPASSWD:/usr/bin/pkill
+www-data ALL=(ALL:ALL) NOPASSWD:/usr/bin/lsof
+www-data ALL=(ALL:ALL) NOPASSWD:/usr/sbin/lsof
+www-data ALL=(ALL:ALL) NOPASSWD:/usr/bin/sed
+www-data ALL=(ALL:ALL) NOPASSWD:/usr/bin/rm
+www-data ALL=(ALL:ALL) NOPASSWD:/usr/bin/crontab
+www-data ALL=(ALL:ALL) NOPASSWD:/usr/bin/mysqldump
+www-data ALL=(ALL:ALL) NOPASSWD:/usr/bin/pgrep
+www-data ALL=(ALL:ALL) NOPASSWD:/usr/bin/netstat
+www-data ALL=(ALL:ALL) NOPASSWD:/bin/systemctl restart sshd
+www-data ALL=(ALL:ALL) NOPASSWD:/bin/systemctl restart videocall
+www-data ALL=(ALL:ALL) NOPASSWD:/bin/systemctl restart dropbear
+www-data ALL=(ALL:ALL) NOPASSWD:/bin/systemctl daemon-reload
+www-data ALL=(ALL:ALL) NOPASSWD:/bin/systemctl restart syslog
+www-data ALL=(ALL:ALL) NOPASSWD:/usr/local/bin/ocpasswd
+www-data ALL=(ALL:ALL) NOPASSWD:/usr/local/bin/occtl
+www-data ALL=(ALL:ALL) NOPASSWD:/usr/sbin/iptables
+www-data ALL=(ALL:ALL) NOPASSWD:/usr/sbin/nft
+www-data ALL=(ALL:ALL) NOPASSWD:/usr/sbin/iptables-save
+www-data ALL=(ALL:ALL) NOPASSWD:/bin/systemctl restart tuic
+www-data ALL=(ALL:ALL) NOPASSWD:/usr/bin/uuidgen
+www-data ALL=(ALL:ALL) NOPASSWD:/usr/bin/who
+www-data ALL=(ALL:ALL) NOPASSWD:/usr/bin/vnstat
+www-data ALL=(ALL:ALL) NOPASSWD:/usr/bin/ovpm
+www-data ALL=(ALL:ALL) NOPASSWD:/bin/ovpm
+www-data ALL=(ALL:ALL) NOPASSWD:/bin/systemctl restart shahanguard
+www-data ALL=(ALL:ALL) NOPASSWD:/usr/local/bin/shahanguard
+' | sudo EDITOR='tee -a' visudo &
 wait
-echo 'www-data ALL=(ALL:ALL) NOPASSWD:/usr/bin/php-cgi' | sudo EDITOR='tee -a' visudo &
-wait
-echo 'www-data ALL=(ALL:ALL) NOPASSWD:/etc/init.d/shadowsocks' | sudo EDITOR='tee -a' visudo &
-wait
-echo 'www-data ALL=(ALL:ALL) NOPASSWD:/usr/sbin/sshd' | sudo EDITOR='tee -a' visudo &
-wait
-echo 'www-data ALL=(ALL:ALL) NOPASSWD:/usr/sbin/adduser' | sudo EDITOR='tee -a' visudo &
-wait
-echo 'www-data ALL=(ALL:ALL) NOPASSWD:/usr/sbin/useradd' | sudo EDITOR='tee -a' visudo &
-wait
-echo 'www-data ALL=(ALL:ALL) NOPASSWD:/usr/sbin/userdel' | sudo EDITOR='tee -a' visudo &
-wait
-echo 'www-data ALL=(ALL:ALL) NOPASSWD:/usr/bin/sed' | sudo EDITOR='tee -a' visudo &
-wait
-echo 'www-data ALL=(ALL:ALL) NOPASSWD:/usr/bin/cat' | sudo EDITOR='tee -a' visudo &
-wait
-echo 'www-data ALL=(ALL:ALL) NOPASSWD:/usr/bin/passwd' | sudo EDITOR='tee -a' visudo &
-wait
-echo 'www-data ALL=(ALL:ALL) NOPASSWD:/usr/bin/curl' | sudo EDITOR='tee -a' visudo &
-wait
-echo 'www-data ALL=(ALL:ALL) NOPASSWD:/usr/bin/kill' | sudo EDITOR='tee -a' visudo &
-wait
-echo 'www-data ALL=(ALL:ALL) NOPASSWD:/usr/bin/killall' | sudo EDITOR='tee -a' visudo &
-wait
-echo 'www-data ALL=(ALL:ALL) NOPASSWD:/usr/bin/pkill' | sudo EDITOR='tee -a' visudo &
-wait
-echo 'www-data ALL=(ALL:ALL) NOPASSWD:/usr/bin/lsof' | sudo EDITOR='tee -a' visudo &
-wait
-echo 'www-data ALL=(ALL:ALL) NOPASSWD:/usr/sbin/lsof' | sudo EDITOR='tee -a' visudo &
-wait
-echo 'www-data ALL=(ALL:ALL) NOPASSWD:/usr/bin/sed' | sudo EDITOR='tee -a' visudo &
-wait
-echo 'www-data ALL=(ALL:ALL) NOPASSWD:/usr/bin/rm' | sudo EDITOR='tee -a' visudo &
-wait
-echo 'www-data ALL=(ALL:ALL) NOPASSWD:/usr/bin/crontab' | sudo EDITOR='tee -a' visudo &
-wait
-echo 'www-data ALL=(ALL:ALL) NOPASSWD:/usr/bin/mysqldump' | sudo EDITOR='tee -a' visudo &
-wait
-echo 'www-data ALL=(ALL:ALL) NOPASSWD:/usr/bin/pgrep' | sudo EDITOR='tee -a' visudo &
-wait
-echo 'www-data ALL=(ALL:ALL) NOPASSWD:/usr/sbin/nethogs' | sudo EDITOR='tee -a' visudo &
-wait
-echo 'www-data ALL=(ALL:ALL) NOPASSWD:/usr/bin/nethogs' | sudo EDITOR='tee -a' visudo &
-wait
-echo 'www-data ALL=(ALL:ALL) NOPASSWD:/usr/local/sbin/nethogs' | sudo EDITOR='tee -a' visudo &
-wait
-echo 'www-data ALL=(ALL:ALL) NOPASSWD:/usr/bin/netstat' | sudo EDITOR='tee -a' visudo &
-wait
-echo 'www-data ALL=(ALL:ALL) NOPASSWD:/bin/systemctl restart sshd' | sudo EDITOR='tee -a' visudo &
-wait
-echo 'www-data ALL=(ALL:ALL) NOPASSWD:/bin/systemctl restart videocall' | sudo EDITOR='tee -a' visudo &
-wait
-echo 'www-data ALL=(ALL:ALL) NOPASSWD:/bin/systemctl restart dropbear' | sudo EDITOR='tee -a' visudo &
-wait
-echo 'www-data ALL=(ALL:ALL) NOPASSWD:/bin/systemctl daemon-reload' | sudo EDITOR='tee -a' visudo &
-wait
-echo 'www-data ALL=(ALL:ALL) NOPASSWD:/bin/systemctl restart syslog' | sudo EDITOR='tee -a' visudo &
-wait
-echo 'www-data ALL=(ALL:ALL) NOPASSWD:/usr/local/bin/ocpasswd' | sudo EDITOR='tee -a' visudo &
-wait
-echo 'www-data ALL=(ALL:ALL) NOPASSWD:/usr/local/bin/occtl' | sudo EDITOR='tee -a' visudo &
-wait
-echo 'www-data ALL=(ALL:ALL) NOPASSWD:/usr/sbin/iptables' | sudo EDITOR='tee -a' visudo &
-wait
-echo 'www-data ALL=(ALL:ALL) NOPASSWD:/usr/sbin/nft' | sudo EDITOR='tee -a' visudo &
-wait
-echo 'www-data ALL=(ALL:ALL) NOPASSWD:/usr/sbin/iptables-save' | sudo EDITOR='tee -a' visudo &
-wait
-echo 'www-data ALL=(ALL:ALL) NOPASSWD:/bin/systemctl restart tuic' | sudo EDITOR='tee -a' visudo &
-wait
-echo 'www-data ALL=(ALL:ALL) NOPASSWD:/usr/bin/uuidgen' | sudo EDITOR='tee -a' visudo &
-wait
-echo 'www-data ALL=(ALL:ALL) NOPASSWD:/usr/bin/who' | sudo EDITOR='tee -a' visudo &
-wait
-echo 'www-data ALL=(ALL:ALL) NOPASSWD:/usr/bin/vnstat' | sudo EDITOR='tee -a' visudo &
-wait
-echo 'www-data ALL=(ALL:ALL) NOPASSWD:/usr/bin/ovpm' | sudo EDITOR='tee -a' visudo &
-wait
-echo 'www-data ALL=(ALL:ALL) NOPASSWD:/bin/ovpm' | sudo EDITOR='tee -a' visudo &
-wait
-echo 'www-data ALL=(ALL:ALL) NOPASSWD:/bin/systemctl restart shahanguard' | sudo EDITOR='tee -a' visudo &
-wait
-echo 'www-data ALL=(ALL:ALL) NOPASSWD:/usr/local/bin/shahanguard' | sudo EDITOR='tee -a' visudo &
-wait
+
 sudo sed -i '/%sudo/s/^/#/' /etc/sudoers &
 wait
 echo "application/json      json" >> /etc/mime.types
