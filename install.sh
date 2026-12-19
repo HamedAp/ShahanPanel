@@ -523,26 +523,20 @@ printf "%s" "$(</var/www/html/shahan.txt)"
 Green_font_prefix="\033[32m" && Red_font_prefix="\033[31m" && Font_color_suffix="\033[0m"
 IonCube=$(php -v)
 if [[ $IonCube == *"PHP Loader v13"* ]]; then
-  echo -e "\n${Green_font_prefix}IonCube Is Installed${Font_color_suffix}"
+  echo -e "${Green_font_prefix}IonCube Is Installed${Font_color_suffix}"
 else
-echo -e "\n${Red_font_prefix}IonCube Is NOT Installed${Font_color_suffix}"
-fi
-Nethogs=$(nethogs -V)
-if [[ $Nethogs == *"version 0.8.8"* ]]; then
-  echo -e "\n${Green_font_prefix}Nethogs Is Installed${Font_color_suffix}"
-else
-echo -e "\n${Red_font_prefix}Nethogs Is NOT Installed${Font_color_suffix}"
+echo -e "${Red_font_prefix}IonCube Is NOT Installed${Font_color_suffix}"
 fi
 string=$(php -v)
 if [[ $string == *"8.1"* ]]; then
-  echo -e "\n${Green_font_prefix}PHP8.1 Is Installed${Font_color_suffix}"
+  echo -e "${Green_font_prefix}PHP8.1 Is Installed${Font_color_suffix}"
 else
-echo -e "\n${Red_font_prefix}PHP8.1 Is NOT Installed${Font_color_suffix}"
+echo -e "${Red_font_prefix}PHP8.1 Is NOT Installed${Font_color_suffix}"
 fi
 if [ -e "$file" ]; then
-echo -e "\n${Green_font_prefix}SSH-Calls Is Installed${Font_color_suffix}"
+echo -e "${Green_font_prefix}SSH-Calls Is Installed${Font_color_suffix}"
 else
-echo -e "\n${Red_font_prefix}SSH-Calls Is NOT Installed${Font_color_suffix}"
+echo -e "${Red_font_prefix}SSH-Calls Is NOT Installed${Font_color_suffix}"
 fi
 printf "\n\n\nPanel Link : http://${ipv4}/${panel_folder}"
 printf "\nUserName : \e[31m${adminusername}\e[0m "
