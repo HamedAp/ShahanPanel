@@ -74,13 +74,76 @@ panelportt=$(echo $panelporttmp | sed 's/[^0-9]*//g' )
 sed -i 's/#Port 22/Port 22/' /etc/ssh/sshd_config
 po=$(cat /etc/ssh/sshd_config | grep "^Port")
 port=$(echo "$po" | sed "s/Port //g")
-adminuser=$(mysql -N -e "use ShaHaN; select adminuser from setting where id='1';")
-adminpass=$(mysql -N -e "use ShaHaN; select adminpassword from setting where id='1';")
+adminuser=$(mysql -r -N -e "use ShaHaN; select adminuser from setting where id='1';")
+adminpass=$(mysql -r -N -e "use ShaHaN; select adminpassword from setting where id='1';")
 panel_folder=$(mysql -N -e "SELECT panel_folder FROM ShaHaN.setting WHERE id=1" 2>/dev/null | head -n 1)
 if [[ ! "$panel_folder" =~ ^[A-Za-z0-9][A-Za-z0-9_-]{1,39}$ ]] ||
    [[ ! -d "/var/www/html/$panel_folder" ]] || [[ -L "/var/www/html/$panel_folder" ]]; then
     panel_folder=p
 fi
+
+# The database account in config.php is separate from the panel login stored in
+# ShaHaN.setting: changing the panel password never changes the database one.
+panel_config=/var/www/html/p/config.php
+
+# Prints the value of a quoted string variable in config.php without running it.
+# Exit code 3 means that the variable is missing, empty or a release placeholder.
+panel_config_get() {
+    php -n -r '
+        $source = file_get_contents($argv[1]);
+        if (!is_string($source)) exit(1);
+        $pattern = "/^[ \t]*\\$" . $argv[2] . "\s*=\s*(\x27(?:[^\x27\\\\]|\\\\.)*\x27|\"(?:[^\"\\\\]|\\\\.)*\")\s*;/ms";
+        if (!preg_match_all($pattern, $source, $matches)) exit(3);
+        $literal = end($matches[1]);
+        $body = substr($literal, 1, -1);
+        $value = $literal[0] === "\x27" ? preg_replace("/\\\\([\\\\\x27])/", "\$1", $body) : stripcslashes($body);
+        if (in_array($value, ["", "adminuser", "adminpass"], true)) exit(3);
+        echo $value;
+    ' "$panel_config" "$1"
+}
+
+# Usage: panel_config_set NAME VALUE. The value is passed on stdin, so it does
+# not show in the process list and needs no escaping.
+panel_config_set() {
+    printf '%s' "$2" | php -n -r '
+        $value = stream_get_contents(STDIN);
+        $source = file_get_contents($argv[1]);
+        if (!is_string($source)) exit(1);
+        $pattern = "/^([ \t]*\\$" . $argv[2] . "\s*=\s*)(\x27(?:[^\x27\\\\]|\\\\.)*\x27|\"(?:[^\"\\\\]|\\\\.)*\")\s*;/ms";
+        $source = preg_replace_callback($pattern, fn($m) => $m[1] . var_export($value, true) . ";", $source, -1, $count);
+        if (!is_string($source) || $count < 1) exit(1);
+        exit(file_put_contents($argv[1], $source, LOCK_EX) === strlen($source) ? 0 : 1);
+    ' "$panel_config" "$1"
+}
+
+sql_quote() {
+    printf "'%s'" "$(printf '%s' "$1" | sed -e 's/\\/\\\\/g' -e "s/'/''/g")"
+}
+
+# HOME is changed so that a password in /root/.my.cnf cannot replace this one.
+panel_db_login_works() {
+    HOME=/nonexistent MYSQL_PWD="$2" mysql --user="$1" --host=localhost ShaHaN -e 'SELECT 1' >/dev/null 2>&1
+}
+
+# Makes the database accept the account from config.php. A working account is
+# never dropped and its password is never changed.
+ensure_panel_db_user() {
+    local account password
+    if ! panel_db_login_works "$1" "$2"; then
+        case "$1" in
+            root|mysql|mariadb.sys)
+                echo "config.php uses the system database account '$1' and its password is not accepted." >&2
+                return 1 ;;
+        esac
+        account="$(sql_quote "$1")@'localhost'"
+        password=$(sql_quote "$2")
+        mysql <<< "CREATE USER IF NOT EXISTS $account IDENTIFIED BY $password;
+ALTER USER $account IDENTIFIED BY $password;
+GRANT ALL ON *.* TO $account;
+FLUSH PRIVILEGES;" || return 1
+        panel_db_login_works "$1" "$2"
+    fi
+}
 
 deploy_panel_archive() {
     local archive=$1 stage item target old_config old_root old_panel_rules stale
@@ -162,14 +225,21 @@ echo ""
 printshahan "Please Wait . . ." 0.1
 echo ""
 echo ""
+admin_prompted=0
 if [ -n "$adminuser"  ]; then
 adminusername=$adminuser
 adminpassword=$adminpass
 else
+admin_prompted=1
 adminusername=admin
 echo -e "\nPlease input Panel admin user."
 printf "Default user name is \e[33m${adminusername}\e[0m, let it blank to use this user name: "
 read usernametmp
+case "$usernametmp" in
+    root|mysql|mariadb.sys)
+        echo "'$usernametmp' is a system database account. Run the installer again and choose another user name." >&2
+        exit 1 ;;
+esac
 if [[ -n "${usernametmp}" ]]; then
     adminusername=${usernametmp}
 fi
@@ -221,7 +291,9 @@ apt remove php -y
 apt autoremove -y
 apt install php8.1 php8.1-mysql php8.1-xml php8.1-curl php8.1-zip cron -y
 fi
-sudo apt install  php8.1-mbstring -y
+# Also needed when PHP 8.1 was already there: the panel and its backup helper
+# do not work without these extensions.
+sudo apt install php8.1-mbstring php8.1-mysql php8.1-xml php8.1-curl php8.1-zip -y
 update_install_info "${green}PHP8.1 Installed $plain"
 if [[ -n "$release_url" ]]; then
     link=$release_url
@@ -340,20 +412,29 @@ systemctl enable videocall
 systemctl start videocall
 update_install_info "${green}SSH Calls Installed $plain"
 fi
-mysql -e "drop USER '${adminusername}'@'localhost'" &
-wait
-mysql -e "create database ShaHaN;" &
-wait
-mysql -e "CREATE USER '${adminusername}'@'localhost' IDENTIFIED BY '${adminpassword}';" &
-wait
-mysql -e "GRANT ALL ON *.* TO '${adminusername}'@'localhost';" &
-wait
-sudo sed -i "s/22/$port/g" /var/www/html/p/config.php &
-wait 
-sudo sed -i "s/adminuser/$adminusername/g" /var/www/html/p/config.php &
-wait 
-sudo sed -i "s/adminpass/$adminpassword/g" /var/www/html/p/config.php &
-wait 
+mysql -e "CREATE DATABASE IF NOT EXISTS ShaHaN;"
+db_username=$(panel_config_get username); db_username_status=$?
+db_password=$(panel_config_get password); db_password_status=$?
+if (( db_username_status == 3 || db_password_status == 3 )); then
+    # New installation: config.php still holds the release placeholders.
+    db_username=$adminusername
+    db_password=$adminpassword
+    panel_config_set username "$db_username" && panel_config_set password "$db_password" || {
+        echo "Could not write the database account to $panel_config" >&2
+        exit 1
+    }
+elif (( db_username_status != 0 || db_password_status != 0 )); then
+    echo "Could not read $panel_config. The database account was not changed." >&2
+    exit 1
+fi
+if ! ensure_panel_db_user "$db_username" "$db_password"; then
+    echo "The database does not accept the account in $panel_config. The panel cannot work until this is fixed." >&2
+    exit 1
+fi
+ssh_port=$(head -n 1 <<< "$port" | tr -cd '0-9')
+[[ -z "$ssh_port" ]] || panel_config_set port "$ssh_port" ||
+    echo "Could not save the SSH port in $panel_config" >&2
+admin_exists=$(mysql -N -e "SELECT COUNT(*) FROM ShaHaN.setting WHERE id=1" 2>/dev/null)
 sed -i '/panelport/d' /var/www/html/p/config.php
 cat >>  /var/www/html/p/config.php << ENDOFFILE
 \$panelport = "$panelportt";
@@ -364,6 +445,28 @@ mysql -e "use ShaHaN;update users set userport='' where userport like '41%';" &
 wait
 php /var/www/html/p/restoretarikh.php
 php /var/www/html/p/system/restoretarikh.php
+if (( admin_prompted )); then
+    if [[ "${admin_exists:-0}" == 0 ]]; then
+        # The schema script creates the first admin from config.php. Save the login
+        # that was just typed, which differs after "Reset Admin User & Password".
+        mysql <<< "UPDATE ShaHaN.setting SET adminuser=$(sql_quote "$adminusername"), adminpassword=$(sql_quote "$adminpassword") WHERE id=1;"
+    else
+        # The admin was only unreadable when the installer started. Keep it.
+        adminusername=$(mysql -r -N -e "SELECT adminuser FROM ShaHaN.setting WHERE id=1")
+        adminpassword=$(mysql -r -N -e "SELECT adminpassword FROM ShaHaN.setting WHERE id=1")
+    fi
+fi
+# Backup, upload and restore in Settings all go through this root helper.
+backup_ready=0
+backup_helper=/usr/local/sbin/shahan-backup-bundle
+if [[ ! -f /var/www/html/p/system/install-backup-bundle.php ]]; then
+    echo "The panel ZIP has no p/system/install-backup-bundle.php, so Settings backups cannot work." >&2
+elif php /var/www/html/p/system/install-backup-bundle.php /var/www/html &&
+     sudo -n -l -U www-data -- "$backup_helper" create >/dev/null 2>&1; then
+    backup_ready=1
+else
+    echo "Settings backup setup failed. The reason is shown above." >&2
+fi
 php /var/www/html/p/system/install-traffic-accounting.php
 rm -fr /var/www/html/update.zip
 update_install_info "${green}Database Created $plain"
@@ -468,12 +571,15 @@ EOF
 sudo sysctl --system
 
 
-for sapi in apache2 cgi; do
+for sapi in apache2 cgi fpm; do
     sapi_conf="/etc/php/8.1/${sapi}/conf.d"
     if [ -d "$sapi_conf" ]; then
         printf '%s\n' 'session.upload_progress.enabled=0' > "$sapi_conf/99-security-session-upload-progress.ini"
+        # p/.htaccess sets these for mod_php only; PHP-FPM and CGI ignore it.
+        printf '%s\n' 'upload_max_filesize=512M' 'post_max_size=520M' > "$sapi_conf/99-shahanpanel-upload.ini"
     fi
 done
+systemctl try-restart php8.1-fpm 2>/dev/null
 sudo service apache2 restart
 
 clear
